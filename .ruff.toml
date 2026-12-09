@@ -3,4 +3,6 @@ target-version = "py312"
 
 [lint]
 select = ["E", "F", "I", "UP", "B", "RUF"]
-ignore = ["B008"]
+# RUF001/RUF002/RUF003 会标记「易混淆的 Unicode 字符」（如全角括号、中文逗号、
+# 中文句号、≠ 等），本项目注释使用中文并保留中文标点，故忽略这三条。
+ignore = ["B008", "RUF001", "RUF002", "RUF003"]

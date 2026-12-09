@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypeAlias
 
 from homeassistant.config_entries import ConfigEntry
 
@@ -19,4 +18,4 @@ class EpCubeData:
     coordinator: EpCubeDataUpdateCoordinator
 
 
-EpCubeConfigEntry: TypeAlias = ConfigEntry[EpCubeData]
+type EpCubeConfigEntry = ConfigEntry[EpCubeData]

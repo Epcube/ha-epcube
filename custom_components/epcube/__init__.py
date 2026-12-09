@@ -18,6 +18,7 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
     async_get_config_entry_implementation,
     async_register_implementation,
 )
+
 from .api import EpCubeApiClient
 from .const import (
     CONF_BASE_URL,

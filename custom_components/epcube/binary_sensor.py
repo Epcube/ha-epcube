@@ -49,9 +49,7 @@ class EpCubeBinarySensor(EpCubeEntity, BinarySensorEntity):
         super().__init__(coordinator)
         self._field_key = str(field["key"])
         self._attr_name = field.get("name") or self._field_key
-        self._attr_unique_id = (
-            f"{coordinator.config_entry.entry_id}_{self._field_key}"
-        )
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{self._field_key}"
 
         device_class = field.get("deviceClass")
         if device_class:

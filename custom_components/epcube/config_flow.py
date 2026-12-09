@@ -78,7 +78,7 @@ class EpCubeFlowHandler(
         """Create the entry after OAuth, or update an existing entry on reauth."""
         if self.source == SOURCE_REAUTH:
             entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
-            assert entry is not None  # noqa: S101
+            assert entry is not None
             self.hass.config_entries.async_update_entry(
                 entry,
                 data={**entry.data, **data},
@@ -101,7 +101,7 @@ class EpCubeFlowHandler(
         if self._devices is None:
             try:
                 self._devices = await self._async_fetch_devices()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 LOGGER.exception("Failed to fetch the device list")
                 return self.async_abort(reason="cannot_connect")
 

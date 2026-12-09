@@ -58,9 +58,7 @@ class EpCubeSensor(EpCubeEntity, SensorEntity):
         self._field_key = str(field["key"])
         self._field_type = str(field.get("type") or "number")
         self._attr_name = field.get("name") or self._field_key
-        self._attr_unique_id = (
-            f"{coordinator.config_entry.entry_id}_{self._field_key}"
-        )
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{self._field_key}"
 
         unit = field.get("unit")
         if unit:
