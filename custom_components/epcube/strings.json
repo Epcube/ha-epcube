@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "auth": {
+        "title": "Link EpCube Cloud account"
+      },
+      "device": {
+        "title": "Select device",
+        "description": "Choose the device to add.",
+        "data": {
+          "device_sn": "Device"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate",
+        "description": "EpCube Cloud needs to re-authenticate your account."
+      }
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reauth_successful": "Reauthentication successful.",
+      "no_devices": "No devices found for this account.",
+      "cannot_connect": "Failed to fetch the device list."
+    },
+    "create_entry": {
+      "default": "Successfully authenticated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EpCube Cloud options",
+        "data": {
+          "poll_interval": "Poll interval (seconds)"
+        }
+      }
+    }
+  }
+}

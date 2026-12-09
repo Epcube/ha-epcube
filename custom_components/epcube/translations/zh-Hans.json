@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "auth": {
+        "title": "关联 EpCube Cloud 账号"
+      },
+      "device": {
+        "title": "选择设备",
+        "description": "请选择要添加的设备。",
+        "data": {
+          "device_sn": "设备"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新认证",
+        "description": "EpCube Cloud 需要重新认证你的账号。"
+      }
+    },
+    "abort": {
+      "already_configured": "该设备已配置。",
+      "reauth_successful": "重新认证成功。",
+      "no_devices": "该账号下没有可用设备。",
+      "cannot_connect": "获取设备列表失败。"
+    },
+    "create_entry": {
+      "default": "认证成功"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EpCube Cloud 选项",
+        "data": {
+          "poll_interval": "轮询间隔（秒）"
+        }
+      }
+    }
+  }
+}
