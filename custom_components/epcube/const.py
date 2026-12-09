@@ -19,7 +19,7 @@ _LOCAL_BASE_DOMAIN = "http://10.20.20.144:8577"
 # 測試
 _TEST_BASE_DOMAIN = "https://eu-test.epcube-monitoring.com"
 # EpCube Cloud 环境地址（两套配置，切换 BASE_DOMAIN 即可）
-_PROD_BASE_DOMAIN = "https://monitoring-eu.epcube.com"
+_PROD_BASE_DOMAIN = "https://eu.epcube-monitoring.com"
 
 # 当前启用环境：本地联调用 LOCAL，发布上线改为 PROD
 BASE_DOMAIN = _PROD_BASE_DOMAIN
