@@ -1,6 +1,9 @@
 # EpCube Cloud — Home Assistant Custom Integration
 
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Epcube&repository=ha-epcube&category=integration)
+
 将 EpCube 储能设备（EternalPlanet Cube）通过云端接入 Home Assistant 的自定义集成。
+A Home Assistant custom integration that brings EpCube energy storage into Home Assistant over the cloud.
 
 ## About
 
@@ -42,25 +45,43 @@
 
 ## Installation
 
-### 方式一：HACS / Marketplace（推荐）
+### 方式一：在商店中搜索安装（推荐）
 
-**HACS（HA 2026.10 及更早）**
+**HACS（Home Assistant 2026.10 及更早）**
 
-1. HACS → Integrations → 右上角菜单 → **Custom repositories**
-2. 填入 `https://github.com/Epcube/ha-epcube`，类别选 **Integration**，添加
-3. 搜索 **EpCube Cloud** 并安装
-4. 重启 Home Assistant
+1. 打开 **HACS → Integrations**
+2. 搜索 **EpCube Cloud**
+3. 下载并重启 Home Assistant
 
-**Marketplace（HA 2026.11+）**
+**Marketplace（Home Assistant 2026.11+）**
 
-1. **Settings → Marketplace** → 右上角 **Add from link**
-2. 填入 `https://github.com/Epcube/ha-epcube` → Add
-3. 打开仓库页面 → **Install**
-4. 重启 Home Assistant
+1. **设置 → Marketplace**
+2. 搜索 **EpCube Cloud**
+3. 点击 **Install**，然后重启 Home Assistant
+
+> 如果搜索不到，说明你的 HACS/Marketplace 目录还没刷新，或者集成尚未进入默认目录，可按下面的「方式二」先安装。
 
 ### 方式二：手动安装
 
 将 `custom_components/epcube` 目录复制到 Home Assistant 配置目录的 `custom_components/` 下，然后重启 Home Assistant。
+
+<!-- ha-marketplace:exclude-start -->
+### 方式三：通过链接添加（集成上线前 / 私有部署）
+
+**HACS（2026.10 及更早）**
+
+1. HACS → Integrations → 右上角菜单 → **Custom repositories**
+2. 填入 `https://github.com/Epcube/ha-epcube`，类别选 **Integration**，添加
+3. 搜索 **EpCube Cloud** 并安装，然后重启 Home Assistant
+
+**Marketplace（2026.11+）**
+
+1. **Settings → Marketplace** → 右上角 **Add from link**
+2. 填入 `https://github.com/Epcube/ha-epcube` → Add
+3. 打开仓库页面 → **Install**，然后重启 Home Assistant
+<!-- ha-marketplace:exclude-end -->
+
+> 注意：`epcube` 这个 domain 也可能被第三方同类集成使用。若你已经装过其它名为 `epcube` 的集成，请先卸载再安装本集成，否则 Home Assistant 会因 domain 冲突而拒绝加载。
 
 ## Configuration
 
@@ -93,6 +114,7 @@
 - **问题反馈**：[Issues](https://github.com/Epcube/ha-epcube/issues)
 - **版本发布**：[Releases](https://github.com/Epcube/ha-epcube/releases)
 
+<!-- ha-marketplace:exclude-start -->
 ## Release
 
 仓库地址：`https://github.com/Epcube/ha-epcube`
@@ -100,6 +122,7 @@
 1. 更新 `custom_components/epcube/manifest.json` 的 `version`（与 Release tag 一致）
 2. 在 GitHub 创建同 tag 的 Release
 3. HACS / Marketplace 会自动识别 Release 并安装
+<!-- ha-marketplace:exclude-end -->
 
 ## License
 
