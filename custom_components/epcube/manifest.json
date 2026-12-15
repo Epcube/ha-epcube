@@ -1,11 +1,12 @@
 {
   "domain": "epcube",
   "name": "EpCube Cloud",
+  "categories": ["energy.solar_batteries"],
   "codeowners": ["@Epcube"],
   "config_flow": true,
   "documentation": "https://github.com/Epcube/ha-epcube",
   "integration_type": "device",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Epcube/ha-epcube/issues",
-  "version": "1.0.2"
+  "version": "1.0.3"
 }
