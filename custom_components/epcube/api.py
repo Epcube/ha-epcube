@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import socket
 from contextlib import suppress
@@ -20,7 +21,7 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session
 
-from .const import API_PATH_PREFIX
+from .const import API_PATH_PREFIX, LOGGER
 
 
 class EpCubeApiError(Exception):
@@ -96,7 +97,7 @@ def _parse_retry_after(response: aiohttp.ClientResponse) -> int:
     return 60
 
 
-def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
+async def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
     """Raise a typed error when the response indicates a problem."""
     if response.status in (401, 403):
         raise EpCubeAuthError("Invalid credentials")
@@ -106,7 +107,13 @@ def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
             retry_after=_parse_retry_after(response),
         )
     if response.status >= 400:
-        raise EpCubeApiError(f"Server returned HTTP {response.status}")
+        detail = ""
+        with suppress(Exception):
+            detail = (await response.text())[:500]
+        message = f"Server returned HTTP {response.status}"
+        if detail:
+            message = f"{message}: {detail}"
+        raise EpCubeApiError(message)
 
 
 class EpCubeApiClient:
@@ -150,12 +157,18 @@ class EpCubeApiClient:
         self._fields = [f for f in fields if isinstance(f, dict) and f.get("key")]
         return self._fields
 
+    async def async_set_control(self, payload: dict[str, Any]) -> None:
+        """Send a control request (mode / SoC limits) to the device."""
+        url = f"{self._base_url}{API_PATH_PREFIX}/device/{self._device_sn}/control"
+        LOGGER.debug("Sending control request: %s", payload)
+        await self._request("post", url, json_data=payload)
+
     async def _request(
         self,
         method: str,
         url: str,
         *,
-        json: dict[str, Any] | None = None,
+        json_data: dict[str, Any] | None = None,
     ) -> Any:
         """Perform an OAuth2-authenticated request and return the parsed response."""
         headers: dict[str, str] = {}
@@ -166,13 +179,21 @@ class EpCubeApiClient:
                 response = await self._oauth_session.async_request(
                     method,
                     url,
-                    json=json,
+                    json=json_data,
                     headers=headers,
                 )
-                _verify_response_or_raise(response)
+                await _verify_response_or_raise(response)
                 if response.status == HTTPStatus.NO_CONTENT:
                     return {}
-                return await response.json()
+                text = await response.text()
+                if not text.strip():
+                    return {}
+                try:
+                    return json.loads(text)
+                except ValueError as exception:
+                    raise EpCubeApiError(
+                        f"Invalid JSON response: {text[:200]}"
+                    ) from exception
         except ConfigEntryAuthFailed:
             raise
         except OAuth2TokenRequestReauthError as exception:

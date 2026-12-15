@@ -22,7 +22,7 @@ _TEST_BASE_DOMAIN = "https://eu-test.epcube-monitoring.com"
 _PROD_BASE_DOMAIN = "https://eu.epcube-monitoring.com"
 
 # 当前启用环境：本地联调用 LOCAL，发布上线改为 PROD
-BASE_DOMAIN = _PROD_BASE_DOMAIN
+BASE_DOMAIN = _TEST_BASE_DOMAIN
 
 # Config flow / options keys
 CONF_BASE_URL = "base_url"
