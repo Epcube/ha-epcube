@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 
@@ -16,6 +17,7 @@ class EpCubeData:
 
     client: EpCubeApiClient
     coordinator: EpCubeDataUpdateCoordinator
+    fields: list[dict[str, Any]]
 
 
 type EpCubeConfigEntry = ConfigEntry[EpCubeData]

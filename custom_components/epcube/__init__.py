@@ -19,7 +19,7 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
     async_register_implementation,
 )
 
-from .api import EpCubeApiClient
+from .api import EpCubeApiClient, EpCubeApiError, EpCubeAuthError
 from .const import (
     CONF_BASE_URL,
     CONF_DEVICE_SN,
@@ -76,6 +76,13 @@ async def async_setup_entry(
 
     oauth_session = OAuth2Session(hass, entry, implementation)
 
+    client = EpCubeApiClient(
+        base_url=entry.data[CONF_BASE_URL],
+        device_sn=entry.data[CONF_DEVICE_SN],
+        oauth_session=oauth_session,
+        language=hass.config.language,
+    )
+
     poll_seconds = max(
         entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL),
         MIN_POLL_INTERVAL,
@@ -88,13 +95,9 @@ async def async_setup_entry(
         config_entry=entry,
     )
     entry.runtime_data = EpCubeData(
-        client=EpCubeApiClient(
-            base_url=entry.data[CONF_BASE_URL],
-            device_sn=entry.data[CONF_DEVICE_SN],
-            oauth_session=oauth_session,
-            language=hass.config.language,
-        ),
+        client=client,
         coordinator=coordinator,
+        fields=[],
     )
 
     try:
@@ -102,6 +105,13 @@ async def async_setup_entry(
     except ConfigEntryAuthFailed:
         raise
     except Exception as exception:
+        raise ConfigEntryNotReady from exception
+
+    try:
+        entry.runtime_data.fields = await client.async_get_fields()
+    except EpCubeAuthError as exception:
+        raise ConfigEntryAuthFailed from exception
+    except EpCubeApiError as exception:
         raise ConfigEntryNotReady from exception
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

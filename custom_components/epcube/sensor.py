@@ -37,7 +37,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up dynamic sensors from the backend field metadata."""
     coordinator = entry.runtime_data.coordinator
-    fields = await entry.runtime_data.client.async_get_fields()
+    fields = entry.runtime_data.fields
     async_add_entities(
         EpCubeSensor(coordinator, field)
         for field in fields
