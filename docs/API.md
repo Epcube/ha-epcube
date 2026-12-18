@@ -4,7 +4,7 @@
 
 ## 约定
 
-- **Base URL**：用户在配置向导中填写，例如 `https://epcube.example.com`。所有设备管理 API 路径均以 `/epopen-api/v2/extend/ha` 为前缀。
+- **Base URL**：集成在 [`const.py`](../custom_components/epcube/const.py) 的 `BASE_DOMAIN` 中硬编码（不是用户在配置向导中填写）。所有设备管理 API 路径均以 `/epopen-api/v2/extend/ha` 为前缀。
 - **鉴权**：OAuth2 授权码模式 + **PKCE（公有客户端，无 client_secret）**。Home Assistant 用固定 `client_id=homeassistant` 获取 `access_token`（自动刷新），随后每个 API 请求携带请求头 `Authorization: Bearer <access_token>`。
 - **内容类型**：请求与响应均为 `application/json`（除 204 外）。
 - **`sgsn`**：设备序列号，作为路径参数，用于区分多台设备。

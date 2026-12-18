@@ -9,6 +9,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import SOURCE_REAUTH
+from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow, selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -232,8 +233,16 @@ class EpCubeFlowHandler(
             return self.async_show_form(step_id="reauth_confirm")
         return await self.async_step_user()
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> EpCubeOptionsFlow:
+        """Return the options flow."""
+        return EpCubeOptionsFlow()
 
-class EpCubeOptionsFlow(config_entries.OptionsFlowWithConfigEntry):
+
+class EpCubeOptionsFlow(config_entries.OptionsFlow):
     """Options flow for EpCube Cloud."""
 
     async def async_step_init(
