@@ -11,6 +11,14 @@ from homeassistant.core import HomeAssistant
 from .data import EpCubeData
 
 _SENSITIVE_TOKEN_FIELDS = {"access_token", "refresh_token", "id_token"}
+_SENSITIVE_FIELDS = {
+    "device_sn",
+    "devId",
+    "sgsn",
+    "sgSn",
+    "title",
+    "unique_id",
+}
 
 
 def _redact_entry_data(data: dict[str, Any]) -> dict[str, Any]:
@@ -25,18 +33,34 @@ def _redact_entry_data(data: dict[str, Any]) -> dict[str, Any]:
     return redacted
 
 
+def _redact(data: Any, keys: set[str]) -> Any:
+    """Recursively redact sensitive keys from diagnostics data."""
+    if isinstance(data, dict):
+        return {
+            key: ("**REDACTED**" if key in keys else _redact(value, keys))
+            for key, value in data.items()
+        }
+    if isinstance(data, list):
+        return [_redact(item, keys) for item in data]
+    return data
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     data: EpCubeData = entry.runtime_data
-    return {
-        "config_entry": {
-            "title": entry.title,
-            "unique_id": entry.unique_id,
-            "data": _redact_entry_data(dict(entry.data)),
-            "options": dict(entry.options),
+    telemetry = asdict(data.coordinator.data) if data.coordinator.data else None
+    return _redact(
+        {
+            "config_entry": {
+                "title": entry.title,
+                "unique_id": entry.unique_id,
+                "data": _redact_entry_data(dict(entry.data)),
+                "options": dict(entry.options),
+            },
+            "telemetry": telemetry,
         },
-        "telemetry": asdict(data.coordinator.data) if data.coordinator.data else None,
-    }
+        _SENSITIVE_FIELDS,
+    )

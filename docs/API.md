@@ -4,7 +4,7 @@
 
 ## 约定
 
-- **Base URL**：用户在配置向导中填写，例如 `https://epcube.example.com`。所有设备管理 API 路径均以 `/epopen-api/v2/extend/ha` 为前缀。
+- **Base URL**：集成在 [`const.py`](../custom_components/epcube/const.py) 的 `BASE_DOMAIN` 中硬编码（不是用户在配置向导中填写）。所有设备管理 API 路径均以 `/epopen-api/v2/extend/ha` 为前缀。
 - **鉴权**：OAuth2 授权码模式 + **PKCE（公有客户端，无 client_secret）**。Home Assistant 用固定 `client_id=homeassistant` 获取 `access_token`（自动刷新），随后每个 API 请求携带请求头 `Authorization: Bearer <access_token>`。
 - **内容类型**：请求与响应均为 `application/json`（除 204 外）。
 - **`sgsn`**：设备序列号，作为路径参数，用于区分多台设备。
@@ -107,18 +107,18 @@ Authorization: Bearer <access_token>
 ### 响应（200 OK）
 
 ```json
-{
-  "fields": [
-    { "key": "gridPower",  "name": "电网功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "solarPower", "name": "太阳能功率",  "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "loadPower",  "name": "负载功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "evPower",    "name": "EV 充电功率", "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "batterySoc", "name": "电池电量",    "kind": "sensor",        "type": "integer", "unit": "%", "deviceClass": "battery",      "stateClass": "measurement", "precision": 0, "entity": true,  "optional": false },
-    { "key": "online",     "name": "在线状态",    "kind": "binary_sensor", "type": "boolean",               "deviceClass": "connectivity",                              "entity": true,  "optional": false },
-    { "key": "devId",      "name": "设备ID",      "kind": null,            "type": "integer",                                                                          "entity": false }
-  ]
-}
+[
+  { "key": "gridPower",  "name": "电网功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "solarPower", "name": "太阳能功率",  "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "loadPower",  "name": "负载功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "evPower",    "name": "EV 充电功率", "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "batterySoc", "name": "电池电量",    "kind": "sensor",        "type": "integer", "unit": "%", "deviceClass": "battery",      "stateClass": "measurement", "precision": 0, "entity": true,  "optional": false },
+  { "key": "online",     "name": "在线状态",    "kind": "binary_sensor", "type": "boolean",               "deviceClass": "connectivity",                              "entity": true,  "optional": false },
+  { "key": "devId",      "name": "设备ID",      "kind": null,            "type": "integer",                                                                          "entity": false }
+]
 ```
+
+> 响应体为字段数组本身（顶层为 `[...]`），不是 `{"fields": [...]}` 包装。
 
 ### 字段元数据说明
 

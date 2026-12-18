@@ -27,6 +27,7 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
     LOGGER,
+    MIN_POLL_INTERVAL,
     OAUTH_AUTHORIZE_URL,
     OAUTH_CLIENT_ID,
     OAUTH_TOKEN_URL,
@@ -75,7 +76,10 @@ async def async_setup_entry(
 
     oauth_session = OAuth2Session(hass, entry, implementation)
 
-    poll_seconds = entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)
+    poll_seconds = max(
+        entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL),
+        MIN_POLL_INTERVAL,
+    )
     coordinator = EpCubeDataUpdateCoordinator(
         hass=hass,
         logger=LOGGER,

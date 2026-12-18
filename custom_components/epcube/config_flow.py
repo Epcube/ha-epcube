@@ -9,6 +9,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import SOURCE_REAUTH
+from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow, selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -22,10 +23,13 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
     LOGGER,
+    MAX_POLL_INTERVAL,
+    MIN_POLL_INTERVAL,
     OAUTH_AUTHORIZE_URL,
     OAUTH_CLIENT_ID,
     OAUTH_SCOPE,
     OAUTH_TOKEN_URL,
+    POLL_INTERVAL_STEP,
 )
 
 
@@ -232,8 +236,16 @@ class EpCubeFlowHandler(
             return self.async_show_form(step_id="reauth_confirm")
         return await self.async_step_user()
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> EpCubeOptionsFlow:
+        """Return the options flow."""
+        return EpCubeOptionsFlow()
 
-class EpCubeOptionsFlow(config_entries.OptionsFlowWithConfigEntry):
+
+class EpCubeOptionsFlow(config_entries.OptionsFlow):
     """Options flow for EpCube Cloud."""
 
     async def async_step_init(
@@ -256,9 +268,9 @@ class EpCubeOptionsFlow(config_entries.OptionsFlowWithConfigEntry):
                         ),
                     ): selector.NumberSelector(
                         selector.NumberSelectorConfig(
-                            min=5,
-                            max=3600,
-                            step=5,
+                            min=MIN_POLL_INTERVAL,
+                            max=MAX_POLL_INTERVAL,
+                            step=POLL_INTERVAL_STEP,
                             mode=selector.NumberSelectorMode.BOX,
                             unit_of_measurement="s",
                         ),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import socket
 from contextlib import suppress
@@ -155,7 +156,7 @@ class EpCubeApiClient:
         method: str,
         url: str,
         *,
-        json: dict[str, Any] | None = None,
+        json_data: dict[str, Any] | None = None,
     ) -> Any:
         """Perform an OAuth2-authenticated request and return the parsed response."""
         headers: dict[str, str] = {}
@@ -166,13 +167,21 @@ class EpCubeApiClient:
                 response = await self._oauth_session.async_request(
                     method,
                     url,
-                    json=json,
+                    json=json_data,
                     headers=headers,
                 )
                 _verify_response_or_raise(response)
                 if response.status == HTTPStatus.NO_CONTENT:
                     return {}
-                return await response.json()
+                text = await response.text()
+                if not text.strip():
+                    return {}
+                try:
+                    return json.loads(text)
+                except ValueError as exception:
+                    raise EpCubeApiError(
+                        f"Invalid JSON response: {text[:200]}"
+                    ) from exception
         except ConfigEntryAuthFailed:
             raise
         except OAuth2TokenRequestReauthError as exception:
