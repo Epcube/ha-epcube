@@ -23,10 +23,13 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
     LOGGER,
+    MAX_POLL_INTERVAL,
+    MIN_POLL_INTERVAL,
     OAUTH_AUTHORIZE_URL,
     OAUTH_CLIENT_ID,
     OAUTH_SCOPE,
     OAUTH_TOKEN_URL,
+    POLL_INTERVAL_STEP,
 )
 
 
@@ -265,9 +268,9 @@ class EpCubeOptionsFlow(config_entries.OptionsFlow):
                         ),
                     ): selector.NumberSelector(
                         selector.NumberSelectorConfig(
-                            min=5,
-                            max=3600,
-                            step=5,
+                            min=MIN_POLL_INTERVAL,
+                            max=MAX_POLL_INTERVAL,
+                            step=POLL_INTERVAL_STEP,
                             mode=selector.NumberSelectorMode.BOX,
                             unit_of_measurement="s",
                         ),

@@ -107,18 +107,18 @@ Authorization: Bearer <access_token>
 ### 响应（200 OK）
 
 ```json
-{
-  "fields": [
-    { "key": "gridPower",  "name": "电网功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "solarPower", "name": "太阳能功率",  "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "loadPower",  "name": "负载功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "evPower",    "name": "EV 充电功率", "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
-    { "key": "batterySoc", "name": "电池电量",    "kind": "sensor",        "type": "integer", "unit": "%", "deviceClass": "battery",      "stateClass": "measurement", "precision": 0, "entity": true,  "optional": false },
-    { "key": "online",     "name": "在线状态",    "kind": "binary_sensor", "type": "boolean",               "deviceClass": "connectivity",                              "entity": true,  "optional": false },
-    { "key": "devId",      "name": "设备ID",      "kind": null,            "type": "integer",                                                                          "entity": false }
-  ]
-}
+[
+  { "key": "gridPower",  "name": "电网功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "solarPower", "name": "太阳能功率",  "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "loadPower",  "name": "负载功率",    "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "evPower",    "name": "EV 充电功率", "kind": "sensor",        "type": "number",  "unit": "W", "deviceClass": "power",        "stateClass": "measurement", "precision": 1, "entity": true,  "optional": false },
+  { "key": "batterySoc", "name": "电池电量",    "kind": "sensor",        "type": "integer", "unit": "%", "deviceClass": "battery",      "stateClass": "measurement", "precision": 0, "entity": true,  "optional": false },
+  { "key": "online",     "name": "在线状态",    "kind": "binary_sensor", "type": "boolean",               "deviceClass": "connectivity",                              "entity": true,  "optional": false },
+  { "key": "devId",      "name": "设备ID",      "kind": null,            "type": "integer",                                                                          "entity": false }
+]
 ```
+
+> 响应体为字段数组本身（顶层为 `[...]`），不是 `{"fields": [...]}` 包装。
 
 ### 字段元数据说明
 

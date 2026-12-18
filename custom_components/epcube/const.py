@@ -31,6 +31,9 @@ CONF_NAME = "name"
 CONF_POLL_INTERVAL = "poll_interval"
 
 DEFAULT_POLL_INTERVAL = 30  # seconds
+MIN_POLL_INTERVAL = 30  # seconds
+MAX_POLL_INTERVAL = 3600  # seconds
+POLL_INTERVAL_STEP = 30  # seconds
 
 # OAuth2 authorization endpoints（scope 固定为 epcube.read epcube.write）
 OAUTH_AUTHORIZE_URL = BASE_DOMAIN + "/epopen-api/v2/extend/auth/authorize"
