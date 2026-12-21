@@ -26,7 +26,9 @@ class EpCubeDataUpdateCoordinator(DataUpdateCoordinator[DeviceTelemetry]):
     async def _async_update_data(self) -> DeviceTelemetry:
         """Update data via the API client."""
         try:
-            return await self.config_entry.runtime_data.client.async_get_telemetry()
+            telemetry = (
+                await self.config_entry.runtime_data.client.async_get_telemetry()
+            )
         except ConfigEntryAuthFailed:
             raise
         except EpCubeAuthError as exception:
@@ -38,3 +40,6 @@ class EpCubeDataUpdateCoordinator(DataUpdateCoordinator[DeviceTelemetry]):
             ) from exception
         except EpCubeApiError as exception:
             raise UpdateFailed(exception) from exception
+        # Fresh telemetry supersedes any value staged on the page.
+        self.config_entry.runtime_data.pending.clear()
+        return telemetry

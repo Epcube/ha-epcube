@@ -8,8 +8,9 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
+from .button import async_apply_pending
 from .const import DOMAIN
-from .control import as_int, lookup
+from .control import lookup
 from .entity import EpCubeEntity
 
 if TYPE_CHECKING:
@@ -21,14 +22,6 @@ if TYPE_CHECKING:
 
 # Select fields that are sent to the control endpoint.
 _CONTROL_SELECT_KEYS = {"mode": "mode"}
-
-# SoC values to include when switching to a mode.
-# payload key -> telemetry key
-_MODE_SOC_PAYLOAD: dict[str, dict[str, str]] = {
-    "selfConsumption": {"dischargeSoc": "dischargeSoc"},
-    "backup": {"chargeSoc": "chargeSoc"},
-    "dynamicPrice": {"chargeSoc": "chargeSoc", "dischargeSoc": "dischargeSoc"},
-}
 
 # Field keys that should never become entities (derived / removed controls).
 _IGNORED_KEYS = {"soc_kind"}
@@ -87,7 +80,10 @@ class EpCubeSelect(EpCubeEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        """Return the current option, preferring the telemetry value."""
+        """Return the current option, preferring staged then telemetry."""
+        control_key = _CONTROL_SELECT_KEYS.get(self._field_key)
+        if control_key is not None and control_key in self._pending:
+            return str(self._pending[control_key])
         telemetry = self.coordinator.data
         if telemetry is not None:
             value = lookup(telemetry.values, self._field_key)
@@ -96,25 +92,15 @@ class EpCubeSelect(EpCubeEntity, SelectEntity):
         return self._attr_current_option
 
     async def async_select_option(self, option: str) -> None:
-        """Select a new option."""
+        """Stage a new option until the apply button is pressed."""
         control_key = _CONTROL_SELECT_KEYS.get(self._field_key)
         if control_key is not None:
-            payload: dict[str, Any] = {control_key: option}
-            if self._field_key == "mode":
-                payload.update(self._mode_soc_payload(option))
-            await self.coordinator.config_entry.runtime_data.client.async_set_control(
-                payload
-            )
+            self._pending[control_key] = option
         self._attr_current_option = option
-        await self.coordinator.async_request_refresh()
-
-    def _mode_soc_payload(self, option: str) -> dict[str, int]:
-        """Return the SoC values that apply to the target mode."""
-        telemetry = self.coordinator.data
-        values = telemetry.values if telemetry is not None else {}
-        payload: dict[str, int] = {}
-        for target_key, source_key in _MODE_SOC_PAYLOAD.get(option, {}).items():
-            value = as_int(lookup(values, source_key))
-            if value is not None:
-                payload[target_key] = value
-        return payload
+        self.async_write_ha_state()
+        # Let dependent entities (e.g. the SoC cutoff numbers) refresh their
+        # visibility for the staged mode without waiting for the next poll.
+        for entity in self.coordinator.config_entry.runtime_data.control_entities:
+            entity.refresh_visibility()
+        if self._is_automation_call:
+            await async_apply_pending(self.coordinator)

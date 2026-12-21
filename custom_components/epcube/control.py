@@ -6,6 +6,12 @@ from typing import Any
 
 _MODE_ALIASES = ("mode", "workMode", "currentMode")
 
+_MODE_SOC_KEYS: dict[str, tuple[str, ...]] = {
+    "selfConsumption": ("dischargeSoc",),
+    "backup": ("chargeSoc",),
+    "dynamicPrice": ("chargeSoc", "dischargeSoc"),
+}
+
 
 def to_camel(snake: str) -> str:
     """Convert ``reserve_soc`` to ``reserveSoc`` (no-op for camelCase)."""
@@ -36,6 +42,29 @@ def control_key_for(field_key: str) -> str:
     kept server-side for future use but is not consumed by the control API.
     """
     return to_camel(field_key)
+
+
+def mode_soc_keys(mode: str) -> tuple[str, ...]:
+    """Return the SoC keys that apply to an operating mode."""
+    return _MODE_SOC_KEYS.get(mode, ())
+
+
+def build_control_payload(
+    pending: dict[str, Any],
+    values: dict[str, Any],
+) -> dict[str, Any]:
+    """Build a control payload from staged values, falling back to telemetry."""
+    mode = pending.get("mode") or current_mode(values)
+    if not mode:
+        return {}
+    payload: dict[str, Any] = {"mode": str(mode)}
+    for key in mode_soc_keys(str(mode)):
+        value = pending.get(key)
+        if value is None:
+            value = as_int(lookup(values, key))
+        if value is not None:
+            payload[key] = value
+    return payload
 
 
 def as_int(value: Any) -> int | None:

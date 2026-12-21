@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -48,3 +50,16 @@ class EpCubeEntity(CoordinatorEntity[EpCubeDataUpdateCoordinator]):
             return super().available
         telemetry = self.coordinator.data
         return super().available and (telemetry is None or telemetry.online)
+
+    @property
+    def _pending(self) -> dict[str, Any]:
+        """Return the staged control values for this device."""
+        return self.coordinator.config_entry.runtime_data.pending
+
+    @property
+    def _is_automation_call(self) -> bool:
+        """Return True when the call is not a direct user action."""
+        context = getattr(self, "_context", None)
+        if context is None:
+            return False
+        return context.user_id is None or context.parent_id is not None

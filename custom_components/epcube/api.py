@@ -21,7 +21,7 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session
 
-from .const import API_PATH_PREFIX, LOGGER
+from .const import API_PATH_PREFIX, LOGGER, REQUEST_TIMEOUT
 
 
 class EpCubeApiError(Exception):
@@ -175,7 +175,7 @@ class EpCubeApiClient:
         if self._language:
             headers["Accept-Language"] = self._language
         try:
-            async with asyncio.timeout(15):
+            async with asyncio.timeout(REQUEST_TIMEOUT):
                 response = await self._oauth_session.async_request(
                     method,
                     url,

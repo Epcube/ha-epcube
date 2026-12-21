@@ -35,5 +35,12 @@
         }
       }
     }
+  },
+  "entity": {
+    "button": {
+      "switch_mode": {
+        "name": "Switch mode"
+      }
+    }
   }
 }
