@@ -35,5 +35,12 @@
         }
       }
     }
+  },
+  "entity": {
+    "button": {
+      "switch_mode": {
+        "name": "切换模式"
+      }
+    }
   }
 }

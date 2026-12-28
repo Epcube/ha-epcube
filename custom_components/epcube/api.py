@@ -21,7 +21,7 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session
 
-from .const import API_PATH_PREFIX
+from .const import API_PATH_PREFIX, LOGGER, REQUEST_TIMEOUT
 
 
 class EpCubeApiError(Exception):
@@ -97,7 +97,7 @@ def _parse_retry_after(response: aiohttp.ClientResponse) -> int:
     return 60
 
 
-def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
+async def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
     """Raise a typed error when the response indicates a problem."""
     if response.status in (401, 403):
         raise EpCubeAuthError("Invalid credentials")
@@ -107,7 +107,13 @@ def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
             retry_after=_parse_retry_after(response),
         )
     if response.status >= 400:
-        raise EpCubeApiError(f"Server returned HTTP {response.status}")
+        detail = ""
+        with suppress(Exception):
+            detail = (await response.text())[:500]
+        message = f"Server returned HTTP {response.status}"
+        if detail:
+            message = f"{message}: {detail}"
+        raise EpCubeApiError(message)
 
 
 class EpCubeApiClient:
@@ -151,6 +157,12 @@ class EpCubeApiClient:
         self._fields = [f for f in fields if isinstance(f, dict) and f.get("key")]
         return self._fields
 
+    async def async_set_control(self, payload: dict[str, Any]) -> None:
+        """Send a control request (mode / SoC limits) to the device."""
+        url = f"{self._base_url}{API_PATH_PREFIX}/device/{self._device_sn}/control"
+        LOGGER.debug("Sending control request: %s", payload)
+        await self._request("post", url, json_data=payload)
+
     async def _request(
         self,
         method: str,
@@ -163,14 +175,14 @@ class EpCubeApiClient:
         if self._language:
             headers["Accept-Language"] = self._language
         try:
-            async with asyncio.timeout(15):
+            async with asyncio.timeout(REQUEST_TIMEOUT):
                 response = await self._oauth_session.async_request(
                     method,
                     url,
                     json=json_data,
                     headers=headers,
                 )
-                _verify_response_or_raise(response)
+                await _verify_response_or_raise(response)
                 if response.status == HTTPStatus.NO_CONTENT:
                     return {}
                 text = await response.text()
