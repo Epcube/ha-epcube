@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
@@ -12,11 +13,24 @@ ATTRIBUTION = "Data provided by EpCube Cloud"
 MANUFACTURER = "EpCube"
 MODEL = "EpCube"
 
-# EpCube Cloud 环境地址（两套配置，切换 BASE_DOMAIN 即可）
+# 本地联调：HA 跑在 Docker 容器里时，容器内的 localhost ≠ 宿主机，
+# 必须用宿主机局域网 IP（或 host.docker.internal）才能访问本地 OAuth2 服务。
+# 端口按你的 OAuth2 服务实际端口修改（例如 8888）。
+_LOCAL_BASE_DOMAIN = "http://10.20.20.144:8577"
+# 測試
+_TEST_BASE_DOMAIN = "https://eu-test.epcube-monitoring.com"
+# EpCube Cloud 环境地址
 _PROD_BASE_DOMAIN = "https://eu.epcube-monitoring.com"
 
-# 当前启用环境：本地联调用 LOCAL，发布上线改为 PROD
-BASE_DOMAIN = _PROD_BASE_DOMAIN
+# 启动时读取环境变量选择环境：LOCAL / TEST / PROD（默认 PROD）
+ENV_ENVIRONMENT = "EPCUBE_ENV"
+_BASE_DOMAINS: dict[str, str] = {
+    "LOCAL": _LOCAL_BASE_DOMAIN,
+    "TEST": _TEST_BASE_DOMAIN,
+    "PROD": _PROD_BASE_DOMAIN,
+}
+_ENVIRONMENT = os.environ.get(ENV_ENVIRONMENT, "PROD").strip().upper()
+BASE_DOMAIN = _BASE_DOMAINS.get(_ENVIRONMENT, _PROD_BASE_DOMAIN)
 
 # Config flow / options keys
 CONF_BASE_URL = "base_url"
