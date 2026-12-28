@@ -27,7 +27,10 @@ async def async_apply_pending(
     telemetry = coordinator.data
     values = telemetry.values if telemetry is not None else {}
     payload = build_control_payload(data.pending, values)
-    await data.client.async_set_control(payload)
+    if data.modbus is not None:
+        await data.modbus.async_write_fields(data.modbus_fields, payload)
+    else:
+        await data.client.async_set_control(payload)
     data.pending.clear()
     # Control succeeded: force one telemetry refresh instead of a debounced
     # request so the new state is fetched immediately.

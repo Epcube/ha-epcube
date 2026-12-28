@@ -27,6 +27,11 @@ from .const import API_PATH_PREFIX, LOGGER, REQUEST_TIMEOUT
 class EpCubeApiError(Exception):
     """Base exception for EpCube Cloud API errors."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        """Store the HTTP status code when the error came from a response."""
+        super().__init__(message)
+        self.status = status
+
 
 class EpCubeAuthError(EpCubeApiError):
     """Raised when the API returns an authentication error."""
@@ -113,7 +118,7 @@ async def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
         message = f"Server returned HTTP {response.status}"
         if detail:
             message = f"{message}: {detail}"
-        raise EpCubeApiError(message)
+        raise EpCubeApiError(message, status=response.status)
 
 
 class EpCubeApiClient:
@@ -156,6 +161,33 @@ class EpCubeApiClient:
                     break
         self._fields = [f for f in fields if isinstance(f, dict) and f.get("key")]
         return self._fields
+
+    async def async_get_modbus_fields(self) -> list[dict[str, Any]]:
+        """Fetch the field metadata including Modbus TCP points."""
+        url = f"{self._base_url}{API_PATH_PREFIX}/modbus/{self._device_sn}/fields"
+        data = await self._request("get", url)
+        fields: list[dict[str, Any]] = []
+        if isinstance(data, list):
+            fields = data
+        elif isinstance(data, dict):
+            for key in ("fields", "data", "list", "items"):
+                value = data.get(key)
+                if isinstance(value, list):
+                    fields = value
+                    break
+        return [f for f in fields if isinstance(f, dict) and f.get("key")]
+
+    async def async_get_modbus_connection(self) -> dict[str, Any] | None:
+        """Fetch the device's local Modbus TCP connection info, if available."""
+        url = f"{self._base_url}{API_PATH_PREFIX}/modbus/{self._device_sn}/connection"
+        try:
+            data = await self._request("get", url)
+        except EpCubeApiError as exception:
+            # Endpoint not deployed yet or not configured for this device.
+            if exception.status == 404:
+                return None
+            raise
+        return data if isinstance(data, dict) else None
 
     async def async_set_control(self, payload: dict[str, Any]) -> None:
         """Send a control request (mode / SoC limits) to the device."""

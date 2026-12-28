@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import Platform
 from homeassistant.exceptions import (
@@ -19,21 +19,28 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
     async_register_implementation,
 )
 
-from .api import EpCubeApiClient, EpCubeApiError, EpCubeAuthError
+from .api import EpCubeApiClient, EpCubeApiError, EpCubeAuthError, EpCubeConnectionError
 from .const import (
     CONF_BASE_URL,
     CONF_DEVICE_SN,
+    CONF_MODBUS_HOST,
+    CONF_MODBUS_PORT,
+    CONF_MODBUS_UNIT_ID,
     CONF_POLL_INTERVAL,
+    DEFAULT_MODBUS_PORT,
+    DEFAULT_MODBUS_UNIT_ID,
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
     LOGGER,
     MIN_POLL_INTERVAL,
+    MODBUS_TIMEOUT,
     OAUTH_AUTHORIZE_URL,
     OAUTH_CLIENT_ID,
     OAUTH_TOKEN_URL,
 )
 from .coordinator import EpCubeDataUpdateCoordinator
 from .data import EpCubeData
+from .modbus import EpCubeModbusClient
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -86,6 +93,90 @@ async def async_setup_entry(
         language=hass.config.language,
     )
 
+    modbus_host = str(entry.options.get(CONF_MODBUS_HOST) or "").strip()
+    modbus_port = int(entry.options.get(CONF_MODBUS_PORT, DEFAULT_MODBUS_PORT))
+    modbus_unit_id = int(
+        entry.options.get(CONF_MODBUS_UNIT_ID, DEFAULT_MODBUS_UNIT_ID)
+    )
+    modbus_source = "manual" if modbus_host else None
+    if not modbus_host:
+        try:
+            connection = await client.async_get_modbus_connection()
+        except EpCubeAuthError as exception:
+            raise ConfigEntryAuthFailed from exception
+        except EpCubeApiError as exception:
+            LOGGER.warning("Failed to fetch Modbus connection info: %s", exception)
+            connection = None
+        if (
+            connection
+            and connection.get("enabled", True)
+            and connection.get("host")
+        ):
+            modbus_host = str(connection["host"]).strip()
+            modbus_port = int(connection.get("port") or DEFAULT_MODBUS_PORT)
+            modbus_unit_id = int(
+                connection.get("unitId") or DEFAULT_MODBUS_UNIT_ID
+            )
+            modbus_source = "cloud"
+
+    modbus_client: EpCubeModbusClient | None = None
+    modbus_fields: list[dict[str, Any]] = []
+    if modbus_host:
+        candidate = EpCubeModbusClient(
+            host=modbus_host,
+            port=modbus_port,
+            unit_id=modbus_unit_id,
+            timeout=MODBUS_TIMEOUT,
+        )
+        try:
+            await candidate.async_connect()
+        except EpCubeConnectionError as exception:
+            LOGGER.warning(
+                "Modbus host %s (%s) is not reachable, falling back to cloud telemetry: %s",
+                modbus_host,
+                modbus_source,
+                exception,
+            )
+            await candidate.async_close()
+        else:
+            try:
+                modbus_fields = await client.async_get_modbus_fields()
+            except EpCubeAuthError as exception:
+                await candidate.async_close()
+                raise ConfigEntryAuthFailed from exception
+            except EpCubeApiError as exception:
+                await candidate.async_close()
+                raise ConfigEntryNotReady from exception
+            try:
+                await candidate.async_probe(modbus_fields)
+            except EpCubeConnectionError as exception:
+                LOGGER.warning(
+                    "Modbus probe failed for %s (%s), falling back to cloud telemetry: %s",
+                    modbus_host,
+                    modbus_source,
+                    exception,
+                )
+                await candidate.async_close()
+                modbus_fields = []
+            else:
+                modbus_client = candidate
+                LOGGER.debug(
+                    "Using Modbus TCP %s:%s unit %s (source: %s)",
+                    modbus_host,
+                    modbus_port,
+                    modbus_unit_id,
+                    modbus_source,
+                )
+
+    fields: list[dict[str, Any]] = modbus_fields
+    if modbus_client is None:
+        try:
+            fields = await client.async_get_fields()
+        except EpCubeAuthError as exception:
+            raise ConfigEntryAuthFailed from exception
+        except EpCubeApiError as exception:
+            raise ConfigEntryNotReady from exception
+
     poll_seconds = max(
         entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL),
         MIN_POLL_INTERVAL,
@@ -100,7 +191,13 @@ async def async_setup_entry(
     entry.runtime_data = EpCubeData(
         client=client,
         coordinator=coordinator,
-        fields=[],
+        fields=fields,
+        modbus=modbus_client,
+        modbus_fields=modbus_fields,
+        modbus_host=modbus_host or None,
+        modbus_port=modbus_port,
+        modbus_unit_id=modbus_unit_id,
+        modbus_source=modbus_source,
     )
 
     try:
@@ -108,13 +205,6 @@ async def async_setup_entry(
     except ConfigEntryAuthFailed:
         raise
     except Exception as exception:
-        raise ConfigEntryNotReady from exception
-
-    try:
-        entry.runtime_data.fields = await client.async_get_fields()
-    except EpCubeAuthError as exception:
-        raise ConfigEntryAuthFailed from exception
-    except EpCubeApiError as exception:
         raise ConfigEntryNotReady from exception
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -133,4 +223,7 @@ async def async_unload_entry(
     entry: EpCubeConfigEntry,
 ) -> bool:
     """Handle removal of an entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded and entry.runtime_data.modbus is not None:
+        await entry.runtime_data.modbus.async_close()
+    return unloaded

@@ -30,10 +30,17 @@
     "step": {
       "init": {
         "title": "EpCube Cloud options",
+        "description": "Modbus TCP uses the device's Ethernet IP (enable Modbus Service in the EP Cube app). A manual host overrides the cloud-provided address; leave it blank to use cloud info or cloud telemetry. Use a static IP or DHCP reservation.\n\nResolved Modbus connection: {modbus_info}",
         "data": {
-          "poll_interval": "Poll interval (seconds)"
+          "poll_interval": "Poll interval (seconds)",
+          "modbus_host": "Modbus TCP host (manual override; blank uses cloud)",
+          "modbus_port": "Modbus TCP port",
+          "modbus_unit_id": "Modbus unit ID"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the Modbus TCP device. Check the host, port and unit ID."
     }
   },
   "entity": {

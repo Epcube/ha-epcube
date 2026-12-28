@@ -13,6 +13,7 @@ from .api import (
     EpCubeAuthError,
     EpCubeRateLimitError,
 )
+from .const import CONF_DEVICE_SN
 
 if TYPE_CHECKING:
     from .data import EpCubeConfigEntry
@@ -24,11 +25,18 @@ class EpCubeDataUpdateCoordinator(DataUpdateCoordinator[DeviceTelemetry]):
     config_entry: EpCubeConfigEntry
 
     async def _async_update_data(self) -> DeviceTelemetry:
-        """Update data via the API client."""
+        """Update data via the API client or the local Modbus TCP connection."""
+        data = self.config_entry.runtime_data
         try:
-            telemetry = (
-                await self.config_entry.runtime_data.client.async_get_telemetry()
-            )
+            if data.modbus is not None:
+                values = await data.modbus.async_read_fields(data.modbus_fields)
+                telemetry = DeviceTelemetry(
+                    device_sn=str(self.config_entry.data.get(CONF_DEVICE_SN, "")),
+                    online=True,
+                    values=values,
+                )
+            else:
+                telemetry = await data.client.async_get_telemetry()
         except ConfigEntryAuthFailed:
             raise
         except EpCubeAuthError as exception:

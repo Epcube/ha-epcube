@@ -51,7 +51,7 @@ async def async_setup_entry(
     """Set up dynamic select entities from the backend field metadata."""
     _remove_legacy_entities(hass, entry)
     coordinator = entry.runtime_data.coordinator
-    fields = await entry.runtime_data.client.async_get_fields()
+    fields = entry.runtime_data.fields
     async_add_entities(
         EpCubeSelect(coordinator, field)
         for field in fields

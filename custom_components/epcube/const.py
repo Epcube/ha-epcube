@@ -37,11 +37,21 @@ CONF_BASE_URL = "base_url"
 CONF_DEVICE_SN = "device_sn"
 CONF_NAME = "name"
 CONF_POLL_INTERVAL = "poll_interval"
+CONF_MODBUS_HOST = "modbus_host"
+CONF_MODBUS_PORT = "modbus_port"
+CONF_MODBUS_UNIT_ID = "modbus_unit_id"
 
 DEFAULT_POLL_INTERVAL = 30  # seconds
 MIN_POLL_INTERVAL = 30  # seconds
 MAX_POLL_INTERVAL = 3600  # seconds
 POLL_INTERVAL_STEP = 30  # seconds
+
+# Modbus TCP (Ethernet) connection defaults
+DEFAULT_MODBUS_PORT = 502
+DEFAULT_MODBUS_UNIT_ID = 1
+MODBUS_TIMEOUT = 10  # seconds
+MODBUS_MAX_BLOCK = 125  # holding registers per read
+MODBUS_PROBE_ADDRESS = 0x511  # system working mode, present for all phases
 
 
 # HTTP request timeout for API and OAuth token requests (seconds)

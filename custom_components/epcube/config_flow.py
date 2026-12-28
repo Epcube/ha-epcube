@@ -13,24 +13,32 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow, selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .api import EpCubeConnectionError
 from .const import (
     API_PATH_PREFIX,
     BASE_DOMAIN,
     CONF_BASE_URL,
     CONF_DEVICE_SN,
+    CONF_MODBUS_HOST,
+    CONF_MODBUS_PORT,
+    CONF_MODBUS_UNIT_ID,
     CONF_NAME,
     CONF_POLL_INTERVAL,
+    DEFAULT_MODBUS_PORT,
+    DEFAULT_MODBUS_UNIT_ID,
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
     LOGGER,
     MAX_POLL_INTERVAL,
     MIN_POLL_INTERVAL,
+    MODBUS_TIMEOUT,
     OAUTH_AUTHORIZE_URL,
     OAUTH_CLIENT_ID,
     OAUTH_SCOPE,
     OAUTH_TOKEN_URL,
     POLL_INTERVAL_STEP,
 )
+from .modbus import EpCubeModbusClient
 
 
 class EpCubeFlowHandler(
@@ -253,16 +261,45 @@ class EpCubeOptionsFlow(config_entries.OptionsFlow):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Manage the options."""
+        errors: dict[str, str] = {}
+        options = self.config_entry.options if user_input is None else user_input
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            host = str(user_input.get(CONF_MODBUS_HOST) or "").strip()
+            if host:
+                modbus_client = EpCubeModbusClient(
+                    host=host,
+                    port=int(user_input.get(CONF_MODBUS_PORT, DEFAULT_MODBUS_PORT)),
+                    unit_id=int(
+                        user_input.get(CONF_MODBUS_UNIT_ID, DEFAULT_MODBUS_UNIT_ID)
+                    ),
+                    timeout=MODBUS_TIMEOUT,
+                )
+                try:
+                    await modbus_client.async_probe()
+                except EpCubeConnectionError:
+                    errors["base"] = "cannot_connect"
+                finally:
+                    await modbus_client.async_close()
+            if not errors:
+                return self.async_create_entry(data=user_input)
+
+        modbus_info = "not configured (cloud telemetry)"
+        runtime_data = getattr(self.config_entry, "runtime_data", None)
+        if runtime_data is not None and getattr(runtime_data, "modbus_host", None):
+            modbus_info = (
+                f"{runtime_data.modbus_host}:{runtime_data.modbus_port} "
+                f"(unit {runtime_data.modbus_unit_id})"
+            )
 
         return self.async_show_form(
             step_id="init",
+            errors=errors,
+            description_placeholders={"modbus_info": modbus_info},
             data_schema=vol.Schema(
                 {
                     vol.Required(
                         CONF_POLL_INTERVAL,
-                        default=self.config_entry.options.get(
+                        default=options.get(
                             CONF_POLL_INTERVAL,
                             DEFAULT_POLL_INTERVAL,
                         ),
@@ -273,6 +310,36 @@ class EpCubeOptionsFlow(config_entries.OptionsFlow):
                             step=POLL_INTERVAL_STEP,
                             mode=selector.NumberSelectorMode.BOX,
                             unit_of_measurement="s",
+                        ),
+                    ),
+                    vol.Optional(
+                        CONF_MODBUS_HOST,
+                        default=options.get(CONF_MODBUS_HOST, ""),
+                    ): selector.TextSelector(),
+                    vol.Optional(
+                        CONF_MODBUS_PORT,
+                        default=options.get(
+                            CONF_MODBUS_PORT, DEFAULT_MODBUS_PORT
+                        ),
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=1,
+                            max=65535,
+                            step=1,
+                            mode=selector.NumberSelectorMode.BOX,
+                        ),
+                    ),
+                    vol.Optional(
+                        CONF_MODBUS_UNIT_ID,
+                        default=options.get(
+                            CONF_MODBUS_UNIT_ID, DEFAULT_MODBUS_UNIT_ID
+                        ),
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=1,
+                            max=247,
+                            step=1,
+                            mode=selector.NumberSelectorMode.BOX,
                         ),
                     ),
                 },

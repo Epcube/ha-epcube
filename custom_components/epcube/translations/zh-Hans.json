@@ -30,10 +30,17 @@
     "step": {
       "init": {
         "title": "EpCube Cloud 选项",
+        "description": "Modbus TCP 使用设备的网口 IP（在 EP Cube App 中开启 Modbus Service）。手动填写的主机会覆盖云端返回的地址；留空则使用云端地址或云端遥测。建议为设备配置静态 IP 或 DHCP 保留。\n\n当前 Modbus 连接：{modbus_info}",
         "data": {
-          "poll_interval": "轮询间隔（秒）"
+          "poll_interval": "轮询间隔（秒）",
+          "modbus_host": "Modbus TCP 主机（手动覆盖；留空使用云端）",
+          "modbus_port": "Modbus TCP 端口",
+          "modbus_unit_id": "Modbus 从站地址（Unit ID）"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "无法连接 Modbus TCP 设备，请检查主机、端口和 Unit ID。"
     }
   },
   "entity": {

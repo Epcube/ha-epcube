@@ -38,7 +38,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up dynamic number entities from the backend field metadata."""
     coordinator = entry.runtime_data.coordinator
-    fields = await entry.runtime_data.client.async_get_fields()
+    fields = entry.runtime_data.fields
     async_add_entities(
         EpCubeNumber(coordinator, field)
         for field in fields

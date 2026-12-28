@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 
 from .api import EpCubeApiClient
 from .coordinator import EpCubeDataUpdateCoordinator
+from .modbus import EpCubeModbusClient
 
 
 @dataclass
@@ -21,6 +22,12 @@ class EpCubeData:
 
     pending: dict[str, Any] = field(default_factory=dict)
     control_entities: list[Any] = field(default_factory=list)
+    modbus: EpCubeModbusClient | None = None
+    modbus_fields: list[dict[str, Any]] = field(default_factory=list)
+    modbus_host: str | None = None
+    modbus_port: int = 502
+    modbus_unit_id: int = 1
+    modbus_source: str | None = None
 
 
 type EpCubeConfigEntry = ConfigEntry[EpCubeData]
