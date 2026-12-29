@@ -137,6 +137,57 @@ Authorization: Bearer <access_token>
 
 > 仅当 `entity == true` 且 `kind` 为 `sensor` / `binary_sensor` 时才会建实体。`key` 必须与遥测响应字段名一致并保持稳定——HA 用 `entry_id_key` 作为实体唯一标识，字段改名会被视为新实体。
 
+## 3. Modbus TCP 本地接入（可选）
+
+集成支持通过设备**内网 IP** 以 **Modbus TCP** 连接设备（设备通过网口接入路由器）：优先本地读取，不可用时回退云端。相关端点如下。
+
+### 3.1 连接信息
+
+```
+GET {base_url}/epopen-api/v2/extend/ha/modbus/{sgsn}/connection
+Authorization: Bearer <access_token>
+```
+
+响应（200 OK）：
+
+```json
+{
+  "host": "10.30.62.215",
+  "port": 502,
+  "unitId": 1,
+  "enabled": true
+}
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `host` | string \| null | 设备局域网 IP；不可用时为 null |
+| `port` | number | Modbus TCP 端口，默认 502 |
+| `unitId` | number | 从站地址，默认 1 |
+| `enabled` | boolean | 设备是否已开启 Modbus Service |
+
+接口不存在（404）时，集成视为无云端连接信息，使用手动配置或回退云端。
+
+### 3.2 字段与点位
+
+```
+GET {base_url}/epopen-api/v2/extend/ha/modbus/{sgsn}/fields
+Authorization: Bearer <access_token>
+```
+
+响应（200 OK）为 `List<HaModbusField>`。每个字段在云端字段元数据（`key` / `name` / `kind` / `type` / `unit` / `deviceClass` / `stateClass` / `precision` / `entity` / `optional` / `entityCategory` / `options`）之外，还包含：
+
+| 字段 | 说明 |
+| --- | --- |
+| `enumMap` | 枚举映射，如 `{"1":"selfConsumption"}` |
+| `writable` | 是否支持写入 |
+| `transform` | 取值转换，如 `value*10`、`bit:6` |
+| `aggregate` | 多点聚合方式：`sum` / `max` / `first` |
+| `readPoints` | 读取点位列表（`registerAddr`、`addrStart`、`addrEnd`、`dataType`、`rwAuth`、`factor`、`unit`、`name` 等） |
+| `writePoint` | 写入点位，不可写字段为 `null` |
+
+> 插件在 Modbus 模式下使用该接口返回的字段创建实体并读取/写入 Modbus 数据；Modbus 不可用时继续使用云端 `/fields` 与 `/telemetry`。详见 [MODBUS.md](MODBUS.md)。
+
 ---
 
 ## 错误处理约定

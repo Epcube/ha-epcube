@@ -12,7 +12,7 @@ A Home Assistant custom integration that brings EpCube energy storage into Home 
 | 支持区域 | **EU — 欧洲** |
 | 语言支持 | **中文 / English** |
 | 设备类型 | EpCube 储能设备（BESS） |
-| 连接方式 | 云端 REST + OAuth2 授权码模式（PKCE） |
+| 连接方式 | 云端 REST + OAuth2 授权码模式（PKCE）；可选本地 Modbus TCP（优先，不可用时回退云端） |
 
 数据流向：
 
@@ -26,6 +26,7 @@ A Home Assistant custom integration that brings EpCube energy storage into Home 
 ## Features
 
 - ✅ **云端账号授权**：添加集成后跳转 EpCube Cloud 登录授权，一次授权即可完成接入
+- ✅ **本地 Modbus TCP（可选）**：设备通过网口接入路由器后，HA 使用设备内网 IP 走 Modbus TCP 读取/下发；优先本地读取，连接不可用时自动回退云端
 - ✅ **自动发现设备**：授权后自动获取账号下的储能设备，无需手动输入序列号
 - ✅ **实时功率监测**：电网、太阳能、负载、EV 充电功率
 - ✅ **电池状态**：电池电量（SOC）
@@ -95,6 +96,16 @@ A Home Assistant custom integration that brings EpCube energy storage into Home 
 
 > token 由 HA 的 `OAuth2Session` 持久化并**在过期前自动刷新**；刷新失败时集成会进入重新授权（Reauth）流程。轮询间隔可在 **选项（Options）** 中调整（默认 30 秒）。
 
+## Modbus TCP（本地接入）
+
+集成支持通过设备**内网 IP** 以 **Modbus TCP** 连接设备（设备通过网口接入路由器，HA 与设备在同一局域网即可）：**优先使用 Modbus**，Modbus 不可用时自动回退到云端。
+
+- **配置位置**：设置 → 设备与服务 → EpCube Cloud → 设备条目 → **配置（Configure）**，填写 Modbus TCP 主机、端口（默认 502）、从站地址（默认 1）。
+- **设备侧**：设备通过网口接入路由器，并在 EP Cube App 的 Communication Status → Network Info 中开启 **Modbus Service**；HA 与设备需在同一局域网，建议为设备配置静态 IP / DHCP 保留。
+- **选择逻辑**：手动填写的 host 覆盖云端返回的地址；未填写时由云端 `/modbus/{sgsn}/connection` 提供 host / port / unitId。连接或点位校验失败时记录 warning 并回退云端。
+
+详细说明（整体逻辑、数据点映射、解码约定、日志排查）见 **[docs/MODBUS.md](docs/MODBUS.md)**。
+
 ## Entities
 
 当前服务端默认下发的字段（**示例**，实际以 `/telemetry/{sn}/fields` 返回为准）：
@@ -110,7 +121,7 @@ A Home Assistant custom integration that brings EpCube energy storage into Home 
 
 ## Support
 
-- **文档**：[README](https://github.com/Epcube/ha-epcube#readme) · [API 契约](https://github.com/Epcube/ha-epcube/blob/main/docs/API.md)
+- **文档**：[README](https://github.com/Epcube/ha-epcube#readme) · [API 契约](https://github.com/Epcube/ha-epcube/blob/main/docs/API.md) · [Modbus TCP 接入](https://github.com/Epcube/ha-epcube/blob/main/docs/MODBUS.md)
 - **问题反馈**：[Issues](https://github.com/Epcube/ha-epcube/issues)
 - **版本发布**：[Releases](https://github.com/Epcube/ha-epcube/releases)
 
